@@ -84,5 +84,6 @@ export function useCountdown() {
   return [seconds, setSeconds];
 }
 
-// The bridge keeps the HTTP status but not the body's retryAfter, so rate limits wait a minute.
 export const isRateLimited = (error) => error?.status === 429;
+// Seconds to wait after a rate limit: the reply's retryAfter, a minute when the host does not pass it on.
+export const cooldownOf = (error) => Math.min(3600, Math.max(1, Math.ceil(Number(error?.retryAfter) || 60)));

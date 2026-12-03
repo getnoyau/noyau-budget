@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyContext, noyau, onContext } from "./bridge.js";
 import { setLanguage, t } from "./i18n.js";
-import { bankSyncLabel, currentMonth, isRateLimited, monthLabel, shiftMonth, timeOf, useCountdown } from "./format.js";
+import { bankSyncLabel, cooldownOf, currentMonth, isRateLimited, monthLabel, shiftMonth, timeOf, useCountdown } from "./format.js";
 import { Icon, Loading, MonthSwitch, Notice } from "./ui.jsx";
 import { OverviewSection } from "./overview.jsx";
 import { OperationsSection } from "./operations.jsx";
@@ -49,7 +49,7 @@ function BudgetApp({ context }) {
       setLoadError("");
     } catch (reason) {
       if (ticket !== requestRef.current) return;
-      if (isRateLimited(reason)) setCooldown(60);
+      if (isRateLimited(reason)) setCooldown(cooldownOf(reason));
       setLoadError(reason.message);
     } finally {
       if (ticket === requestRef.current) setLoading(false);
@@ -99,7 +99,7 @@ function BudgetApp({ context }) {
       setSyncedAt(new Date());
       if (result.categorization?.error) notify("error", t("Classement IA impossible : {0}", result.categorization.error));
     } catch (reason) {
-      if (isRateLimited(reason)) setCooldown(60);
+      if (isRateLimited(reason)) setCooldown(cooldownOf(reason));
       notify("error", reason.message);
     } finally {
       setSyncing(false);

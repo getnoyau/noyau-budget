@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { noyau } from "./bridge.js";
 import { t, tCount } from "./i18n.js";
-import { isRateLimited, shortDate, useCountdown } from "./format.js";
+import { cooldownOf, isRateLimited, shortDate, useCountdown } from "./format.js";
 import { CardHead, ConfirmButton, Empty, Field, Fold, Icon, Loading, Notice } from "./ui.jsx";
 
 const CALLBACK_PATH = "/api/plugins/noyau-budget/return/banking/callback";
@@ -18,7 +18,7 @@ export function BanksSection({ banks, month, online, onFinance }) {
   const [info, setInfo] = useState("");
 
   const fail = (reason) => {
-    if (isRateLimited(reason)) setCooldown(60);
+    if (isRateLimited(reason)) setCooldown(cooldownOf(reason));
     setError(reason.message);
   };
 

@@ -65,10 +65,9 @@ export default definePlugin({
 
     "GET /banking/status": route((_request, _ctx, account) => ({ ...account.banking.status(), banks: bankList() })),
     "PATCH /banking/config": route(async ({ body }, _ctx, account) => {
-      const status = await account.banking.saveConfig(body || {});
+      const saved = await account.banking.saveConfig(body || {});
       account.finance.setAggregatorConfigured(true);
-      const application = await account.banking.verify();
-      return { status, application };
+      return saved;
     }),
     "GET /banking/institutions": route(async (_request, _ctx, account) => ({ institutions: await account.banking.institutions() })),
     "POST /banking/connect": route(async ({ body }, _ctx, account) => account.banking.begin(body || {})),

@@ -38,8 +38,9 @@ test("Enable Banking config signs valid JWT without exposing private key", async
       return jsonResponse({ name: "Noyau", environment: "production", active: true, redirect_urls: ["https://192.0.2.10:4243/api/finance/banking/callback"] });
     },
   });
-  const status = await service.saveConfig({ appId: "app-12345678", privateKey: pair.privateKey, redirectUrl: "https://192.0.2.10:4243/api/finance/banking/callback" });
+  const { status, application } = await service.saveConfig({ appId: "app-12345678", privateKey: pair.privateKey, redirectUrl: "https://192.0.2.10:4243/api/finance/banking/callback" });
   assert.equal(status.keyStored, true);
+  assert.equal(application.active, true);
   assert.equal(Object.hasOwn(status, "privateKey"), false);
   assert.equal((await service.verify()).active, true);
   const token = authorization.replace("Bearer ", "");
@@ -60,6 +61,7 @@ test("Enable Banking completes consent and imports booked EUR transactions once"
     finance,
     now: () => new Date("2026-08-25T08:00:00Z"),
     fetchImpl: async (url, options) => {
+      if (url.endsWith("/application")) return jsonResponse({ active: true });
       if (url.includes("/aspsps?")) return jsonResponse({ aspsps: [{ name: "Banxo Banque", country: "FR", maximum_consent_validity: 90 }] });
       if (url.endsWith("/auth")) {
         authBody = JSON.parse(options.body);
@@ -96,7 +98,8 @@ test("Enable Banking retries rate limits", async () => {
   let calls = 0;
   const service = new EnableBankingService({
     store: new MemoryStore(),
-    fetchImpl: async () => {
+    fetchImpl: async (url) => {
+      if (url.endsWith("/application")) return jsonResponse({ active: true });
       calls += 1;
       return calls === 1 ? jsonResponse({ message: "Too many requests" }, 429, { "retry-after": "0.001" }) : jsonResponse({ ok: true });
     },
@@ -111,7 +114,8 @@ test("Enable Banking exposes cooldown after exhausted rate limit", async () => {
   let calls = 0;
   const service = new EnableBankingService({
     store: new MemoryStore(),
-    fetchImpl: async () => {
+    fetchImpl: async (url) => {
+      if (url.endsWith("/application")) return jsonResponse({ active: true });
       calls += 1;
       return jsonResponse({ message: "Too many requests" }, 429, { "retry-after": "0.001" });
     },
@@ -119,4 +123,23 @@ test("Enable Banking exposes cooldown after exhausted rate limit", async () => {
   await service.saveConfig({ appId: "app-12345678", privateKey: pair.privateKey, redirectUrl: "https://192.0.2.10:4243/api/finance/banking/callback" });
   await assert.rejects(service.request("/test"), (error) => error.statusCode === 429 && error.retryAfter === 15);
   assert.equal(calls, 3);
+});
+
+test("credentials refused by Enable Banking replace nothing", async () => {
+  const first = keys();
+  const second = keys();
+  let refuse = false;
+  const saved = [];
+  const service = new EnableBankingService({
+    store: new MemoryStore(),
+    saveKey: async (key) => { saved.push(key); },
+    fetchImpl: async () => (refuse ? jsonResponse({ message: "Invalid signature" }, 401) : jsonResponse({ active: true })),
+  });
+  const redirectUrl = "https://192.0.2.10:4243/api/finance/banking/callback";
+  await service.saveConfig({ appId: "app-12345678", privateKey: first.privateKey, redirectUrl });
+  refuse = true;
+  await assert.rejects(service.saveConfig({ appId: "app-87654321", privateKey: second.privateKey, redirectUrl }), /Enable Banking \(401\)/);
+  assert.equal(service.config().appId, "app-12345678");
+  assert.equal(saved.length, 1);
+  assert.equal(service.status().keyStored, true);
 });

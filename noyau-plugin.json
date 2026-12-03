@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "noyau-budget",
   "name": "Budget",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Dépenses du mois, épargne, comptes bancaires reliés par Enable Banking, conseils et agent budget.",
   "author": {
     "name": "Noyau"

@@ -191,3 +191,15 @@ test("the advisor's snapshot fits Noyau's limit whatever the history", () => {
 test("the key secret has a fixed name the core import writes to", () => {
   assert.equal(KEY_SECRET, "enable-banking.key");
 });
+
+test("a rate limit reaches the page with its wait, and a refused key is not kept", async () => {
+  const limited = async () => ({ ok: false, status: 429, headers: { get: (name) => (name === "retry-after" ? "0.001" : null) }, async text() { return "{}"; } });
+  const budget = harness({ fetch: limited });
+  const reply = await budget.route("PATCH", "/banking/config", { body: { appId: "app-12345678", privateKey: PEM, redirectUrl: CALLBACK } });
+  assert.equal(reply.status, 429);
+  assert.equal(reply.body.retryAfter, 15);
+  const status = (await budget.route("GET", "/banking/status")).body;
+  assert.equal(status.keyStored, false);
+  assert.equal(status.configured, false);
+  assert.equal(JSON.stringify(budget.storage("lea")).includes("app-12345678"), false);
+});

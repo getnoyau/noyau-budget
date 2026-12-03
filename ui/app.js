@@ -14632,7 +14632,7 @@
     if (data?.type === "noyau:result" && pending.has(data.id)) {
       const { resolve, reject } = pending.get(data.id);
       pending.delete(data.id);
-      if (data.error) reject(Object.assign(new Error(data.error), { status: data.status }));
+      if (data.error) reject(Object.assign(new Error(data.error), { status: data.status, retryAfter: data.retryAfter }));
       else resolve(data.result);
     } else if (data?.type === "noyau:context" && data.context) {
       context = data.context;
@@ -15688,6 +15688,7 @@
     return [seconds, setSeconds];
   }
   var isRateLimited = (error) => error?.status === 429;
+  var cooldownOf = (error) => Math.min(3600, Math.max(1, Math.ceil(Number(error?.retryAfter) || 60)));
 
   // ui-src/ui.jsx
   var import_react2 = __toESM(require_react(), 1);
@@ -16517,7 +16518,7 @@
     const [error, setError] = (0, import_react7.useState)("");
     const [info, setInfo] = (0, import_react7.useState)("");
     const fail = (reason) => {
-      if (isRateLimited(reason)) setCooldown(60);
+      if (isRateLimited(reason)) setCooldown(cooldownOf(reason));
       setError(reason.message);
     };
     const load = (0, import_react7.useCallback)(async () => {
@@ -16710,7 +16711,7 @@
         setLoadError("");
       } catch (reason) {
         if (ticket !== requestRef.current) return;
-        if (isRateLimited(reason)) setCooldown(60);
+        if (isRateLimited(reason)) setCooldown(cooldownOf(reason));
         setLoadError(reason.message);
       } finally {
         if (ticket === requestRef.current) setLoading(false);
@@ -16758,7 +16759,7 @@
         setSyncedAt(/* @__PURE__ */ new Date());
         if (result.categorization?.error) notify("error", t("Classement IA impossible : {0}", result.categorization.error));
       } catch (reason) {
-        if (isRateLimited(reason)) setCooldown(60);
+        if (isRateLimited(reason)) setCooldown(cooldownOf(reason));
         notify("error", reason.message);
       } finally {
         setSyncing(false);

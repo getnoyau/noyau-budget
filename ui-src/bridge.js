@@ -11,7 +11,7 @@ window.addEventListener("message", (event) => {
   if (data?.type === "noyau:result" && pending.has(data.id)) {
     const { resolve, reject } = pending.get(data.id);
     pending.delete(data.id);
-    if (data.error) reject(Object.assign(new Error(data.error), { status: data.status }));
+    if (data.error) reject(Object.assign(new Error(data.error), { status: data.status, retryAfter: data.retryAfter }));
     else resolve(data.result);
   } else if (data?.type === "noyau:context" && data.context) {
     context = data.context;
