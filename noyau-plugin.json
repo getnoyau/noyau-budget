@@ -1,0 +1,61 @@
+{
+  "manifestVersion": 1,
+  "id": "noyau-budget",
+  "name": "Budget",
+  "version": "2.0.0",
+  "description": "Dépenses du mois, épargne, comptes bancaires reliés par Enable Banking, conseils et agent budget.",
+  "author": {
+    "name": "Noyau"
+  },
+  "license": "AGPL-3.0-only",
+  "homepage": "https://github.com/getnoyau/noyau-budget",
+  "noyau": ">=0.288.0",
+  "availability": "members",
+  "icon": "icon.svg",
+  "categories": [
+    "finances"
+  ],
+  "permissions": [
+    "network:*.enablebanking.com",
+    "storage:large",
+    "storage:shared",
+    "secrets:account",
+    "returns",
+    "ai:complete",
+    "notifications"
+  ],
+  "server": "server.js",
+  "contributes": {
+    "views": [
+      {
+        "id": "finances",
+        "title": "Budget",
+        "subtitle": "Dépenses et épargne",
+        "icon": "budget",
+        "nav": "sidebar",
+        "kind": "frame",
+        "entry": "ui/index.html",
+        "aliases": [
+          "finances",
+          "finance-transactions",
+          "finance-agent",
+          "finance-modules",
+          "finance-banking"
+        ]
+      }
+    ],
+    "offline": {
+      "views": [
+        "finances"
+      ],
+      "routes": [
+        "/overview",
+        "/insights",
+        "/banking/status"
+      ]
+    },
+    "returns": [
+      "/banking/callback"
+    ]
+  }
+}
